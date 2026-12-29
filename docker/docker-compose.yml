@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  agent_design:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.agent_design
+    image: gaia-agent:design
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    volumes:
+      - ../out:/app/out
+    command: ["GAIA_agent_design/classified_tests/metadata.sorted.jsonl", "out/submission.jsonl"]
+
+  agent_self_hosted:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.agent_self_hosted
+    image: gaia-agent:self-hosted
+    environment:
+      - VLLM_BASE_URL=${VLLM_BASE_URL}
+      - VLLM_API_KEY=${VLLM_API_KEY:-x}
+      - VLLM_MODEL=${VLLM_MODEL:-meta-llama/Meta-Llama-3-8B-Instruct}
+    volumes:
+      - ../out:/app/out
+    command: ["GAIA_self_hosted_agent/classified_tests/small_batch.jsonl", "out/self_hosted_submission.jsonl"]
+
+  eval:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.eval
+    image: gaia-agent:eval
+    volumes:
+      - ../out:/app/out
+    # Example command; override as needed
+    command: ["out/submission.jsonl", "GAIA_agent_design/classified_tests/metadata.sorted.jsonl"]
+
+  insights:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.insights
+    image: gaia-agent:insights
+    environment:
+      - LOGFIRE_READ_TOKEN=${LOGFIRE_READ_TOKEN}
+    volumes:
+      - ../insights_extraction/data:/app/insights_extraction/data
+      - ../insights_extraction/figs:/app/insights_extraction/figs
+    # Example command; override as needed
+    command: ["--parquet", "insights_extraction/data/processed/validation_traces_full.parquet", "--metadata", "GAIA_agent_design/classified_tests/metadata.sorted.jsonl", "--out", "insights_extraction/data/insights/validation_traces_insights"]
+
